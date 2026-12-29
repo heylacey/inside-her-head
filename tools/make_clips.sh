@@ -5,11 +5,15 @@
 # so the picture and the music start and finish together - no slow motion, no frozen frame.
 # Four of the clips run 4 seconds, the last one runs 8.
 #
-# Starts were chosen by measuring the song's loudness every 10ms and looking for a point
-# that has a breath in front of it and a word landing right after, so a moment opens on a
-# word instead of halfway through one. See tools/pick_cuts.py for how they were found.
-# Where the chorus is wall-to-wall and has no gap at all (moments 3 and 5), the fade-out
-# does the work - this is meant to sound like music leaking out of her headphones anyway.
+# Every clip opens on the first word of a line, never halfway through one. The line starts
+# are the same ones this file has always used; tools/pick_cuts.py finds them by isolating
+# the middle of the mix (where the voice sits) in the 250-3000Hz band and looking for the
+# singer breathing. The two chorus moments have no breath in them anywhere, so there the
+# line start comes from the old table rather than from a gap.
+#
+# What a four second clip cannot do is also END on a word - a sung line runs longer than
+# that. The fade-out is what carries it away, which suits a song leaking out of someone
+# else's headphones anyway.
 #
 # Run:  zsh tools/make_clips.sh        (from the inside-her-head folder)
 # Clips land in audio/  (moment-1.mp3 ... moment-6.mp3; moment 4 is the interference)
@@ -31,11 +35,11 @@ FADE_OUT=0.35
 
 # moment | start in the song | length (= its video's length) | what you hear
 CLIPS=(
-  "1|1.530|4.000|opening line, first words in  -  under 'girl sits still'"
-  "2|26.580|4.000|'the stereo spins...'          -  under 'swaying gently'"
-  "3|65.190|4.000|'...win it with your love'     -  under 'swaying longingly'"
-  "5|157.760|4.000|'I don't care what the world is made of' - under 'swaying gently'"
-  "6|202.230|8.000|'and that's by design' + the song's real ending - under the 8s clip"
+  "1|0.000|4.000|'We've been through fire, we've been through...'  - she sits still"
+  "2|25.460|4.000|'A little smoke, the stereo spins'               - swaying gently"
+  "3|60.350|4.000|'I don't know what the world's made of...'       - swaying longingly"
+  "5|157.650|4.000|'I don't care what the world is made of'         - swaying gently"
+  "6|202.000|8.000|the last line into the song's own ending         - the 8s clip"
 )
 
 for row in "${CLIPS[@]}"; do

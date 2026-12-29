@@ -818,6 +818,15 @@
         'The street gets quiet when she turns it up.'
       ];
 
+      /* GitHub Pages lets a browser keep a file for ten minutes, and these clips keep the
+         same names when they are recut - so a second visit could play yesterday's sound
+         under today's picture. Bump this date whenever anything in audio/ or videos/
+         changes and every browser fetches the new one at once. */
+      const ASSET_V = '2026-12-28';
+      function versioned(u) { return /^https?:/.test(u) ? u : u + '?v=' + ASSET_V; }
+      for (var vi = 0; vi < videos.length; vi++) videos[vi] = versioned(videos[vi]);
+      for (var ai = 0; ai < audios.length; ai++) audios[ai] = versioned(audios[ai]);
+
       const cover = document.getElementById('cover');
       const snippetView = document.getElementById('snippetView');
       const snippetVideo = document.getElementById('snippetVideo');
