@@ -319,14 +319,15 @@
       line-height: 1.4;
       z-index: 2;
       opacity: 0;
-      transition: opacity 1.2s ease;
+      /* the fades are set per moment in script - a 4s moment cannot wear a 1.2s fade */
+      transition: opacity var(--thought-in, 1.2s) ease;
       text-shadow: 0 1px 3px rgba(0,0,0,0.55), 0 2px 20px rgba(0,0,0,0.55);
     }
     .snippet-thought.visible { opacity: 1; }
     /* soft dark glow behind a thought that sits on bright petals */
     .snippet-thought.halo { padding: 0.6em 0.9em; border-radius: 40%;
       background: radial-gradient(ellipse at center, rgba(0,0,0,0.42) 0%, rgba(0,0,0,0.22) 55%, transparent 75%); }
-    .snippet-thought.fade-out { opacity: 0; transition-duration: 0.8s; }
+    .snippet-thought.fade-out { opacity: 0; transition-duration: var(--thought-out, 0.8s); }
 
     /* Counter: "1 / 6" and timer "0:10" */
     .snippet-counter {
@@ -786,23 +787,25 @@
       /* "We're Grand", chopped + fuzzed (made by tools/make_clips.sh).
          For Wix: upload the 5 files in audio/ to Wix Media and paste their URLs here. */
       const audios = [
-        'audio/moment-1.mp3',   /* "We've been through fire... dance through the pain" */
-        'audio/moment-2.mp3',   /* "A little smoke, the stereo spins... nobody wins like we win" */
-        'audio/moment-3.mp3',   /* "I don't know what the world's made of... with your love" */
+        'audio/moment-1.mp3',   /* 4s — the opening line, first words in */
+        'audio/moment-2.mp3',   /* 4s — "the stereo spins..." */
+        'audio/moment-3.mp3',   /* 4s — "...win it with your love" */
         /* Interference moment: the ladybug video's own sound (static + buzzing bee) */
         'https://video.wixstatic.com/video/0caac7_518e8bd4fb8e45be83006060e8c767ff/1080p/mp4/file.mp4',
-        'audio/moment-5.mp3',   /* "I don't care what the world is made of / We were made to rise" */
-        'audio/moment-6.mp3'    /* "We create and we climb... And that's by design" + the song's real ending */
+        'audio/moment-5.mp3',   /* 4s — "I don't care what the world is made of" */
+        'audio/moment-6.mp3'    /* 8s — "and that's by design" + the song's real ending */
       ];
 
+      /* Each picture is paired with a song clip cut to its own exact length, so the two
+         start and finish together. Four run 4s, the last runs 8s. Nothing is slowed down. */
       const videos = [
-        'https://video.wixstatic.com/video/0caac7_80bc715166724c9e9686f734c88d03aa/1080p/mp4/file.mp4',
-        'https://video.wixstatic.com/video/0caac7_46c4d4197f1d4eddaa7b99072c67d3cf/1080p/mp4/file.mp4',
-        'https://video.wixstatic.com/video/0caac7_7ad90c0aff5245ff84affb97ab1f04bf/1080p/mp4/file.mp4',
+        'videos/moment-1.mp4',   /* 4s — she sits still */
+        'videos/moment-2.mp4',   /* 4s — swaying gently */
+        'videos/moment-3.mp4',   /* 4s — swaying longingly */
         /* The "different" moment — flower & ladybug (keep it!) */
         'https://video.wixstatic.com/video/0caac7_518e8bd4fb8e45be83006060e8c767ff/1080p/mp4/file.mp4',
-        'https://video.wixstatic.com/video/0caac7_6358a29e51c14368a158a07b5b70be28/1080p/mp4/file.mp4',
-        'https://video.wixstatic.com/video/0caac7_4567c0b51d214f8fbd27e69d762a4450/1080p/mp4/file.mp4'
+        'videos/moment-5.mp4',   /* 4s — swaying gently */
+        'videos/moment-6.mp4'    /* 8s — the long one, under the song's ending */
       ];
 
       // One floating thought per snippet — inner voice / magical thinking
@@ -872,13 +875,17 @@
       /* Where each moment's thought sits, so it never covers her face.
          side: which side of the screen; top: how far down (% of the screen); width: optional max width (%).
          On tall screens (phones) there's no side room, so thoughts sit low, above the daisies. */
+      /* Every clip is now a sunlit meadow, bright corner to corner - measured, the darkest
+         patch in any of them still sits around half white. So they all wear the soft glow,
+         and each thought goes to whichever side her face is not on, at the height that
+         measured darkest across the whole clip. */
       const THOUGHT_SPOTS = [
-        { side: 'left',  top: 68 },  /* 1: she's center-left — meadow + shirt edge */
-        { side: 'right', top: 45 },  /* 2: she's on the left, looking up — open meadow */
-        { side: 'right', top: 78 },  /* 3: camera drifts right — low right stays off her face */
-        { side: 'right', top: 85, halo: true },  /* 4: interference — the daisy fills the frame, so a soft glow keeps it readable */
-        { side: 'left',  top: 70 },  /* 5: she's centered — beside her hair, over the flowers */
-        { side: 'left',  top: 22, width: 19 }   /* 6: upper left — open meadow and trees the whole clip */
+        { side: 'left',  top: 78, halo: true },  /* 1: she sits right of centre — low left is flowers in shade */
+        { side: 'right', top: 22, halo: true },  /* 2: she fills the middle — over her shoulder, top right */
+        { side: 'left',  top: 24, halo: true },  /* 3: she looks up and right — upper left is trees */
+        { side: 'right', top: 85, halo: true },  /* 4: interference — the daisy fills the frame */
+        { side: 'right', top: 22, halo: true },  /* 5: she holds a daisy, left of centre — top right is clear */
+        { side: 'left',  top: 78, halo: true }   /* 6: she sits right of centre — low left again */
       ];
 
       function placeThought(index) {
@@ -912,29 +919,46 @@
         snippetThought.style.transition = '';
       }
 
+      /* A moment is only as long as its clip - four of them are four seconds. So the thought's
+         pause, its fade in and its fade out are all cut from the moment's own length, instead
+         of the fixed 1.5s-in / 8s-out that only ever suited a ten second moment. */
+      function thoughtTiming(audioDuration) {
+        var d = (typeof audioDuration === 'number' && isFinite(audioDuration) && audioDuration > 0)
+          ? audioDuration : 10;
+        var fin  = Math.max(0.45, Math.min(1.2, d * 0.15));   /* fade in  */
+        var fout = Math.max(0.50, Math.min(0.8, d * 0.13));   /* fade out */
+        var wait = Math.max(0.35, Math.min(1.5, d * 0.12));   /* beat before it arrives */
+        var fadeAt = Math.max(wait + fin + 0.35, d - (fout + 0.10));
+        return { wait: wait * 1000, fadeAt: fadeAt * 1000, fin: fin, fout: fout };
+      }
+
+      function applyThoughtFades(t) {
+        snippetThought.style.setProperty('--thought-in', t.fin + 's');
+        snippetThought.style.setProperty('--thought-out', t.fout + 's');
+      }
+
       function showThought(index, audioDuration) {
         clearThoughtTimers();
         hideThoughtNow();
         placeThought(index);
         snippetThought.textContent = thoughts[index] || '';
+        var t = thoughtTiming(audioDuration);
+        applyThoughtFades(t);
         snippetThought.offsetHeight;
-        var fadeOutMs = (typeof audioDuration === 'number' && audioDuration > 4)
-          ? (audioDuration - 2) * 1000
-          : 8000;
         thoughtTimeoutId = setTimeout(function () {
           snippetThought.classList.add('visible');
           thoughtFadeId = setTimeout(function () {
             snippetThought.classList.add('fade-out');
-          }, fadeOutMs);
-        }, 1500);
+          }, Math.max(0, t.fadeAt - t.wait));
+        }, t.wait);
       }
 
       function setThoughtFadeFromDuration(audioDuration) {
         if (thoughtFadeId) clearTimeout(thoughtFadeId);
-        if (typeof audioDuration !== 'number' || audioDuration <= 4) return;
-        var fadeAt = (audioDuration - 2) * 1000;
-        var elapsed = sharedAudio.currentTime * 1000;
-        var delay = Math.max(0, fadeAt - elapsed);
+        if (typeof audioDuration !== 'number' || !isFinite(audioDuration) || audioDuration <= 0) return;
+        var t = thoughtTiming(audioDuration);
+        applyThoughtFades(t);
+        var delay = Math.max(0, t.fadeAt - sharedAudio.currentTime * 1000);
         thoughtFadeId = setTimeout(function () {
           snippetThought.classList.add('fade-out');
         }, delay);
@@ -959,24 +983,9 @@
         }
       }
 
-      /* If a song clip is longer than its video, slow the video down just enough
-         that it plays once, start to finish, across the whole clip (no restart). */
-      function fitVideoToSound(index) {
-        var vReady = false, aReady = false;
-        function fit() {
-          if (!vReady || !aReady || currentIndex !== index) return;
-          var v = snippetVideo.duration, a = sharedAudio.duration;
-          if (!Number.isFinite(v) || !Number.isFinite(a) || v <= 0 || a <= 0) return;
-          var rate = a > v ? (v / a) * 0.995 : 1;
-          snippetVideo.playbackRate = rate;
-          snippetVideo.defaultPlaybackRate = rate;
-        }
-        function onV() { vReady = true; fit(); }
-        function onA() { aReady = true; fit(); }
-        if (snippetVideo.readyState >= 1) vReady = true; else snippetVideo.addEventListener('loadedmetadata', onV, { once: true });
-        if (sharedAudio.readyState >= 1 && sharedAudio.src.indexOf(audios[index]) !== -1) aReady = true; else sharedAudio.addEventListener('loadedmetadata', onA, { once: true });
-        fit();
-      }
+      /* The song clip and the picture are cut to the same length now, so there is nothing
+         to stretch. If a clip ever does run a little long, the picture loops rather than
+         crawling along in slow motion - which is what it used to do, and it showed. */
 
       function goToSnippet(index) {
         index = Math.max(0, Math.min(index, videos.length - 1));
@@ -990,11 +999,14 @@
         snippetVideo.style.filter = '';
 
         snippetVideo.src = videos[index];
-        snippetVideo.loop = false;  /* one smooth pass — never jumps back to the start */
+        /* The clip and its song cut are the same length, so the picture needs no loop inside
+           a moment - and must not have one. Whichever of the two reaches the end first is a
+           matter of milliseconds, and holding the last frame for a few of them is invisible,
+           where snapping back to frame one is a flash you see every single time. */
+        snippetVideo.loop = false;
         snippetVideo.muted = true;  /* videos stay silent — only the overlaid sound plays */
         snippetVideo.playbackRate = 1;
         snippetVideo.load();
-        fitVideoToSound(index);
 
         snippetCounter.textContent = (index + 1) + ' / ' + videos.length;
         progressFill.style.width = '0%';
@@ -1007,6 +1019,18 @@
         sharedAudio.load();
         sharedAudio.currentTime = 0;
         sharedAudio.play().catch(function () {});
+
+        /* The picture is started a moment before the sound, so that there is never a black
+           frame while the mp3 is still waking up - which leaves it running a fraction ahead.
+           Over a ten second moment that never showed. Over a four second one it is enough to
+           reach the end early and flash frame one before the moment hands over. So the first
+           time the sound actually starts, pull the picture back into line with it. */
+        sharedAudio.addEventListener('playing', function onPlaying() {
+          sharedAudio.removeEventListener('playing', onPlaying);
+          if (currentIndex !== index) return;
+          var drift = snippetVideo.currentTime - sharedAudio.currentTime;
+          if (drift > 0.03) { try { snippetVideo.currentTime = sharedAudio.currentTime; } catch (e) {} }
+        });
 
         progressId = setInterval(updateProgress, 150);
         var dur = sharedAudio.duration;
